@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roblox Studio - Professional Edition</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"></script>
+    <style>
+        :root {
+            --studio-bg: #2d2d2d;
+            --panel-bg: #222222;
+            --tab-active: #3d3d3d;
+            --border: #1a1a1a;
+            --accent: #00a2ff;
+            --text: #ffffff;
+            --text-secondary: #aaaaaa;
+            --output-bg: #1e1e1e;
+        }
+
+        body { margin: 0; overflow: hidden; font-family: 'Segoe UI', sans-serif; background: var(--studio-bg); color: var(--text); display: flex; flex-direction: column; height: 100vh; font-size: 12px; }
+        
+        /* Top Navigation / Ribbon */
+        #top-bar {
+            height: 30px;
+            background: #1b1b1b;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            font-size: 11px;
+            border-bottom: 1px solid #000;
+        }
+
+        #ribbon-tabs {
+            height: 25px;
+            display: flex;
+            background: var(--studio-bg);
+            padding-left: 10px;
+        }
+
+        .tab {
+            padding: 5px 15px;
+            cursor: pointer;
+            border: 1px solid transparent;
+        }
+
+        .tab.active {
+            background: var(--tab-active);
+            border-bottom: none;
+            border-left: 1px solid var(--border);
+            border-right: 1px solid var(--border);
+        }
+
+        #ribbon-content {
+            height: 80px;
+            background: var(--tab-active);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 15px;
+            gap: 15px;
+        }
+
+        .tool-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 0 10px;
+            border-right: 1px solid #555;
+            height: 80%;
+        }
+
+        .tool-btn {
+            background: none;
+            border: 1px solid transparent;
+            color: var(--text);
+            padding: 5px 10px;
+            cursor: pointer;
+            border-radius: 3px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: 0.1s;
+        }
+
+        .tool-btn:hover { background: #555; }
+        .tool-btn.active { background: #007acc; border-color: #00a2ff; }
+        .tool-icon { font-size: 18px; margin-bottom: 2px; }
+
+        /* Workspace */
+        #main-layout {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
+
+        #center-stack {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #viewport { flex: 1; position: relative; background: #000; }
+
+        /* Panels */
+        .side-panel {
+            width: 280px;
+            background: var(--panel-bg);
+            border-left: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            border-bottom: 1px solid var(--border);
+            overflow: hidden;
+        }
+
+        .section-header {
+            background: #333;
+            padding: 5px 10px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* Explorer Styling */
+        .explorer-tree {
+            padding: 5px 0;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .tree-node {
+            padding: 2px 20px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .tree-node:hover { background: #333; }
+        .tree-node.selected { background: #007acc; }
+        .icon { width: 14px; height: 14px; display: inline-block; text-align: center; line-height: 14px; font-size: 10px;}
+
+        /* Properties Styling */
+        .properties-list { overflow-y: auto; flex: 1; }
+        .prop-row {
+            display: flex;
+            border-bottom: 1px solid #2a2a2a;
+            height: 22px;
+            align-items: center;
+        }
+
+        .prop-name { width: 100px; padding-left: 10px; color: #ccc; border-right: 1px solid #2a2a2a; }
+        .prop-val { flex: 1; padding-left: 8px; color: var(--accent); font-family: monospace; }
+
+        /* Output Window */
+        #output {
+            height: 150px;
+            background: var(--output-bg);
+            border-top: 1px solid var(--border);
+            padding: 10px;
+            font-family: 'Consolas', monospace;
+            font-size: 11px;
+            overflow-y: auto;
+            color: #ddd;
+        }
+
+        .log-msg { margin-bottom: 4px; border-bottom: 1px solid #252525; padding-bottom: 2px; }
+        .log-info { color: #00a2ff; }
+        .log-warn { color: #ffca28; }
+
+    </style>
+</head>
+<body>
+
+    <div id="top-bar">
+        <span style="color:#ff4444; font-weight:bold; margin-right:15px;">Roblox Studio</span>
+        <span>File</span><span style="margin:0 10px">Edit</span><span>View</span>
+    </div>
+
+    <div id="ribbon-tabs">
+        <div class="tab active">Home</div>
+        <div class="tab">Model</div>
+        <div class="tab">Test</div>
+        <div class="tab">View</div>
+        <div class="tab">Plugins</div>
+    </div>
+
+    <div id="ribbon-content">
+        <div class="tool-group">
+            <button class="tool-btn" onclick="insertPart()">
+                <span class="tool-icon">📦</span>Part
+            </button>
+            <span style="font-size:9px; color:#777">Insert</span>
+        </div>
+        <div class="tool-group" style="flex-direction:row; gap:10px">
+            <button class="tool-btn active" id="btn-translate" onclick="setMode('translate')">
+                <span class="tool-icon">✢</span>Move
+            </button>
+            <button class="tool-btn" id="btn-scale" onclick="setMode('scale')">
+                <span class="tool-icon">⤢</span>Scale
+            </button>
+            <button class="tool-btn" id="btn-rotate" onclick="setMode('rotate')">
+                <span class="tool-icon">↻</span>Rotate
+            </button>
+        </div>
+        <div class="tool-group">
+            <button class="tool-btn" onclick="exportData()">
+                <span class="tool-icon">💾</span>Export
+            </button>
+            <span style="font-size:9px; color:#777">Files</span>
+        </div>
+    </div>
+
+    <div id="main-layout">
+        <div id="center-stack">
+            <div id="viewport"></div>
+            <div id="output">
+                <div class="log-msg log-info">--- Output Started ---</div>
+                <div class="log-msg">Studio simulation initialized. Baseplate loaded.</div>
+            </div>
+        </div>
+
+        <div class="side-panel">
+            <div class="panel-section">
+                <div class="section-header">Explorer <span>🔍</span></div>
+                <div class="explorer-tree">
+                    <div class="tree-node"><span class="icon">▼</span> 🌍 Workspace</div>
+                    <div class="tree-node" style="padding-left:35px"><span class="icon">🎥</span> Camera</div>
+                    <div class="tree-node" style="padding-left:35px"><span class="icon">☀️</span> Terrain</div>
+                    <div class="tree-node" style="padding-left:35px; background: #3d3d3d;"><span class="icon">🏁</span> SpawnLocation</div>
+                    <div class="tree-node selected" style="padding-left:35px" id="explorer-part"><span class="icon">📦</span> Part</div>
+                    <div class="tree-node" style="padding-left:35px"><span class="icon">⬛</span> Baseplate</div>
+                    <div class="tree-node"><span class="icon">▶</span> 💡 Lighting</div>
+                    <div class="tree-node"><span class="icon">▶</span> 📁 ReplicatedStorage</div>
+                    <div class="tree-node"><span class="icon">▶</span> 📜 ServerScriptService</div>
+                </div>
+            </div>
+            <div class="panel-section" style="flex: 1.5">
+                <div class="section-header">Properties - Part</div>
+                <div class="properties-list">
+                    <div class="prop-row"><div class="prop-name">Name</div><div class="prop-val">Part</div></div>
+                    <div class="prop-row"><div class="prop-name">Parent</div><div class="prop-val">Workspace</div></div>
+                    <div class="prop-row"><div class="prop-name">Size</div><div class="prop-val" id="prop-size">4, 1.2, 4</div></div>
+                    <div class="prop-row"><div class="prop-name">Position</div><div class="prop-val" id="prop-pos">0, 0.6, 0</div></div>
+                    <div class="prop-row"><div class="prop-name">Color</div><div class="prop-val">163, 162, 165</div></div>
+                    <div class="prop-row"><div class="prop-name">Anchored</div><div class="prop-val">true</div></div>
+                    <div class="prop-row"><div class="prop-name">CanCollide</div><div class="prop-val">true</div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let scene, camera, renderer, orbit, transform, currentPart;
+
+        function log(msg, type = '') {
+            const out = document.getElementById('output');
+            const div = document.createElement('div');
+            div.className = 'log-msg' + (type ? ' log-' + type : '');
+            div.innerText = `[${new Date().toLocaleTimeString()}] ${msg}`;
+            out.appendChild(div);
+            out.scrollTop = out.scrollHeight;
+        }
+
+        function init() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x8eb1d9);
+
+            camera = new THREE.PerspectiveCamera(70, window.innerWidth/window.innerHeight, 0.1, 5000);
+            camera.position.set(15, 12, 15);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            const container = document.getElementById('viewport');
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            container.appendChild(renderer.domElement);
+
+            // Studio Lighting
+            scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+            const sun = new THREE.DirectionalLight(0xffffff, 0.8);
+            sun.position.set(100, 200, 100);
+            scene.add(sun);
+
+            // Baseplate
+            const bp = new THREE.Mesh(
+                new THREE.BoxGeometry(200, 1, 200),
+                new THREE.MeshStandardMaterial({ color: 0x636363 })
+            );
+            bp.position.y = -0.5;
+            scene.add(bp);
+
+            const grid = new THREE.GridHelper(200, 50, 0x444444, 0x333333);
+            scene.add(grid);
+
+            // SpawnLocation (Typical Roblox look)
+            const spawn = new THREE.Mesh(
+                new THREE.BoxGeometry(6, 0.5, 6),
+                new THREE.MeshStandardMaterial({ color: 0xdddddd })
+            );
+            spawn.position.set(-10, 0.25, -10);
+            scene.add(spawn);
+            
+            // Controls
+            orbit = new THREE.OrbitControls(camera, renderer.domElement);
+            orbit.mouseButtons = { LEFT: 2, MIDDLE: 1, RIGHT: 0 }; // Right click rotate like Studio
+
+            transform = new THREE.TransformControls(camera, renderer.domElement);
+            transform.addEventListener('dragging-changed', e => orbit.enabled = !e.value);
+            transform.addEventListener('change', updateProperties);
+            scene.add(transform);
+
+            // Initial Part - NOW CALLED AFTER transform IS INITIALIZED
+            createPart(0, 2, 0);
+
+            window.addEventListener('resize', onResize);
+            animate();
+        }
+
+        function createPart(x, y, z) {
+            const geo = new THREE.BoxGeometry(4, 1.2, 4);
+            const mat = new THREE.MeshStandardMaterial({ color: 0xa3a2a5 });
+            const p = new THREE.Mesh(geo, mat);
+            p.position.set(x, y, z);
+            scene.add(p);
+            currentPart = p;
+            
+            // Safety check for transform before attaching
+            if (transform) {
+                transform.attach(p);
+            }
+            log("Created new Part at " + x + ", " + y + ", " + z);
+        }
+
+        function insertPart() {
+            createPart(Math.random()*10 - 5, 5, Math.random()*10 - 5);
+        }
+
+        function setMode(mode) {
+            if (!transform) return;
+            transform.setMode(mode);
+            document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('btn-' + mode).classList.add('active');
+            log("Switched to " + mode + " tool", "info");
+        }
+
+        function updateProperties() {
+            if (!currentPart) return;
+            const p = currentPart.position;
+            const s = currentPart.scale;
+            const posEl = document.getElementById('prop-pos');
+            const sizeEl = document.getElementById('prop-size');
+            if (posEl) posEl.innerText = `${p.x.toFixed(2)}, ${p.y.toFixed(2)}, ${p.z.toFixed(2)}`;
+            if (sizeEl) sizeEl.innerText = `${(4*s.x).toFixed(1)}, ${(1.2*s.y).toFixed(1)}, ${(4*s.z).toFixed(1)}`;
+        }
+
+        function exportData() {
+            if (!currentPart) return;
+            log("Exporting Workspace to .rbxm metadata format...", "warn");
+            const data = {
+                className: "Part",
+                position: currentPart.position,
+                size: currentPart.scale,
+                color: "Medium stone grey"
+            };
+            log("DATA: " + JSON.stringify(data));
+            log("Note: Browser environment cannot generate binary .rbxm files directly. Copy log above for script use.", "info");
+        }
+
+        function onResize() {
+            const container = document.getElementById('viewport');
+            if (!container) return;
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            // Safety check for renderer and scene
+            if (renderer && scene && camera) {
+                renderer.render(scene, camera);
+            }
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
